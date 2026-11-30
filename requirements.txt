@@ -1,0 +1,9 @@
+PySide6-Essentials>=6.8
+sherpa-onnx>=1.12
+ctranslate2>=4.5
+sentencepiece>=0.2
+sounddevice>=0.5
+pynput>=1.7
+pyobjc-framework-Cocoa>=10; sys_platform == "darwin"
+numpy<2.3
+pyinstaller>=6.11
