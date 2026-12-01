@@ -1,4 +1,6 @@
 """模型下載（續傳＋鏡像站）：SenseVoice 辨識（約 230MB）、NLLB 翻譯（約 630MB）、選用 Whisper 多語言辨識（約 375MB）。"""
+import os
+import ssl
 import threading
 import urllib.error
 import urllib.request
@@ -6,6 +8,18 @@ from pathlib import Path
 
 from .paths import MODEL_DIR
 
+def _ctx():
+    """打包後的 App 找不到系統憑證，改用 certifi（或 macOS 的 /etc/ssl/cert.pem）"""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        if os.path.exists("/etc/ssl/cert.pem"):
+            return ssl.create_default_context(cafile="/etc/ssl/cert.pem")
+        return ssl.create_default_context()
+
+
+_CTX = _ctx()
 HOSTS = ["https://huggingface.co", "https://hf-mirror.com"]
 
 GROUPS = {
@@ -94,7 +108,7 @@ class Downloader:
 
     def _head(self, url):
         req = urllib.request.Request(url, method="HEAD")
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20, context=_CTX) as r:
             return int(r.headers.get("Content-Length") or 0)
 
     def _sizes(self, groups):
@@ -135,7 +149,7 @@ class Downloader:
         req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
         base = self.done
         try:
-            r = urllib.request.urlopen(req, timeout=30)
+            r = urllib.request.urlopen(req, timeout=30, context=_CTX)
         except urllib.error.HTTPError as e:
             if e.code == 416 and part.exists():  # 已下載完整
                 part.replace(dest)

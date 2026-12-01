@@ -51,7 +51,7 @@ jobs:
           pyi-makespec --windowed --name LiveSubtitle --icon assets/icon.icns \
             --osx-bundle-identifier com.livesubtitle.mac \
             --add-data "assets:assets" --collect-all sherpa_onnx --collect-all ctranslate2 \
-            --collect-binaries sentencepiece --collect-data sounddevice run.py
+            --collect-binaries sentencepiece --collect-data sounddevice --collect-data certifi run.py
           python - <<'PY'
           s = open("LiveSubtitle.spec", encoding="utf-8").read()
           extra = "info_plist={'NSMicrophoneUsageDescription': '需要從 BlackHole 虛擬音效裝置收聲音來產生字幕（聲音只在本機處理，不會上傳）', 'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': True}, "

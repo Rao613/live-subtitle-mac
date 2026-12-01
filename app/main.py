@@ -477,6 +477,9 @@ def _selftest():
     import sounddevice  # noqa
     assert s2t.convert("视频软件") == "影片軟體", s2t.convert("视频软件")
     assert os.path.exists(asset("silero_vad.onnx"))
+    import urllib.request
+    from . import models
+    urllib.request.urlopen(urllib.request.Request("https://huggingface.co", method="HEAD"), timeout=20, context=models._CTX)  # 憑證要能驗證
     app = QApplication.instance() or QApplication(sys.argv)
     w = SubtitleWindow(Config())
     w.sentence("Hello world.", "你好世界")

@@ -6,3 +6,4 @@ sounddevice>=0.5
 pyobjc-framework-Cocoa>=10; sys_platform == "darwin"
 numpy<2.3
 pyinstaller>=6.11
+certifi
