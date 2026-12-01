@@ -46,40 +46,43 @@ jobs:
         run: curl -fsSL -o assets/silero_vad.onnx https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
       - name: Make icon
         run: python assets/make_icns.py
-      - name: Build .app
+      - name: 產生 spec（加入麥克風權限說明）
         run: |
-          python -m PyInstaller --noconfirm --windowed --name LiveSubtitle --icon assets/icon.icns \
+          pyi-makespec --windowed --name LiveSubtitle --icon assets/icon.icns \
             --osx-bundle-identifier com.livesubtitle.mac \
             --add-data "assets:assets" --collect-all sherpa_onnx --collect-all ctranslate2 \
             --collect-binaries sentencepiece --collect-data sounddevice run.py
-      - name: Info.plist（麥克風權限說明、選單列 App）
-        run: |
-          P=dist/LiveSubtitle.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 需要從 BlackHole 虛擬音效裝置收聲音來產生字幕（聲音只在本機處理，不會上傳）" $P
-          /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 12.0" $P
-      - name: Ad-hoc 簽署
-        run: codesign --force --deep --sign - dist/LiveSubtitle.app
-      - name: Self test
-        timeout-minutes: 3
-        run: |
-          dist/LiveSubtitle.app/Contents/MacOS/LiveSubtitle --selftest || true
-          cat dist/LiveSubtitle.app/Contents/MacOS/selftest.log
-          grep -q '^ok' dist/LiveSubtitle.app/Contents/MacOS/selftest.log
-          rm dist/LiveSubtitle.app/Contents/MacOS/selftest.log
-          codesign --force --deep --sign - dist/LiveSubtitle.app
-      - name: 啟動測試（GUI 開起來 12 秒內不能崩潰）
-        timeout-minutes: 3
-        run: |
-          dist/LiveSubtitle.app/Contents/MacOS/LiveSubtitle &
-          PID=$!
-          sleep 12
-          cat "$HOME/Library/Application Support/LiveSubtitleMac/app.log" || true
-          kill -0 $PID || { echo "App 啟動後崩潰"; exit 1; }
-          kill $PID
+          python - <<'PY'
+          s = open("LiveSubtitle.spec", encoding="utf-8").read()
+          extra = "info_plist={'NSMicrophoneUsageDescription': '需要從 BlackHole 虛擬音效裝置收聲音來產生字幕（聲音只在本機處理，不會上傳）', 'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': True}, "
+          assert "bundle_identifier=" in s
+          open("LiveSubtitle.spec", "w", encoding="utf-8").write(s.replace("bundle_identifier=", extra + "bundle_identifier=", 1))
+          PY
+      - name: Build .app（PyInstaller 會自行 ad-hoc 簽署，之後不再改動 .app 內容）
+        run: python -m PyInstaller --noconfirm LiveSubtitle.spec
+      - name: 驗證簽章
+        run: codesign --verify --deep --strict -vv dist/LiveSubtitle.app
       - name: Zip
         run: |
           cp README.md dist/說明.txt
           cd dist && ditto -c -k --keepParent LiveSubtitle.app ../LiveSubtitleMac.zip
+      - name: Self test（用解壓後的副本，模擬使用者實際拿到的檔案）
+        timeout-minutes: 3
+        run: |
+          rm -rf /tmp/chk && mkdir /tmp/chk && ditto -x -k LiveSubtitleMac.zip /tmp/chk
+          codesign --verify --deep --strict -vv /tmp/chk/LiveSubtitle.app
+          LIVESUB_SELFTEST_LOG=/tmp/selftest.log /tmp/chk/LiveSubtitle.app/Contents/MacOS/LiveSubtitle --selftest || true
+          cat /tmp/selftest.log
+          grep -q '^ok' /tmp/selftest.log
+      - name: 啟動測試（GUI 開起來 15 秒內不能被系統砍掉或崩潰）
+        timeout-minutes: 3
+        run: |
+          /tmp/chk/LiveSubtitle.app/Contents/MacOS/LiveSubtitle &
+          PID=$!
+          sleep 15
+          cat "$HOME/Library/Application Support/LiveSubtitleMac/app.log" || true
+          kill -0 $PID || { echo "App 啟動後崩潰或被系統終止"; exit 1; }
+          kill $PID
       - name: Version
         id: v
         run: echo "ver=$(python -c 'import re;print(re.search(r"VERSION = \"(.+?)\"", open("app/paths.py",encoding="utf-8").read()).group(1))')" >> $GITHUB_OUTPUT

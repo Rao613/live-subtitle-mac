@@ -457,7 +457,9 @@ class Panel(QWidget):
 
 def selftest():
     """CI 用：確認所有元件都能載入（結果寫到 selftest.log，用結束碼回報）"""
-    log = os.path.join(os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else ".", "selftest.log")
+    # 不要把檔案寫進 .app 內部（會破壞程式碼簽章），CI 用環境變數指定位置
+    log = os.environ.get("LIVESUB_SELFTEST_LOG") or os.path.join(
+        os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else ".", "selftest.log")
     try:
         _selftest()
         open(log, "w", encoding="utf-8").write("ok\n")
