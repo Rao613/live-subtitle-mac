@@ -20,7 +20,7 @@ macOS 無法直接錄系統聲音，需免費虛擬音效裝置 **BlackHole**：
 ### 二、安裝本程式
 1. 到 Releases 下載 `LiveSubtitleMac.zip`，解壓縮後把 `LiveSubtitle.app` 拖進「應用程式」
 2. 第一次**按右鍵 → 打開**（未購買 Apple 開發者簽章）；若仍被擋：終端機執行 `xattr -cr /Applications/LiveSubtitle.app`
-3. 允許麥克風權限（BlackHole 算輸入裝置）；快捷鍵需在「隱私權與安全性 → 輔助使用」允許
+3. 允許麥克風權限（BlackHole 算輸入裝置）
 4. 按「下載模型」（約 860MB），再按「開始上字幕」或 ⌃⌥Z
 
 ### 從原始碼執行

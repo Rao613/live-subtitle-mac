@@ -52,7 +52,8 @@ class Controller:
         self.downloader = models.Downloader(self.cfg)
         threading.Thread(target=self._translate_worker, daemon=True).start()
         if self.cfg["hotkey"]:
-            hotkey.start(lambda: self.b.toggle.emit())
+            # 等事件迴圈跑起來再註冊（Carbon 快捷鍵需要主執行緒事件迴圈）
+            QTimer.singleShot(500, lambda: hotkey.start(lambda: self.b.toggle.emit()))
 
     # ---------- 開關 ----------
     def toggle(self):
@@ -224,7 +225,7 @@ class Panel(QWidget):
         gl.addWidget(self.status)
         gl.addWidget(self.btn)
         gl.addWidget(self.stop_btn)
-        gl.addWidget(hint("快捷鍵：在任何程式按 <b>⌃⌥Z（Control + Option + Z）</b> 開／關字幕（需允許「輔助使用」）；也可以點上方選單列的「字」圖示。\n"
+        gl.addWidget(hint("快捷鍵：在任何程式按 <b>⌃⌥Z（Control + Option + Z）</b> 開／關字幕；也可以點上方選單列的「字」圖示。\n"
                           "字幕條可以用滑鼠拖曳位置。關掉這個視窗會縮到選單列，不會結束程式。"))
         v.addWidget(g)
 
@@ -480,7 +481,23 @@ def _selftest():
     print("selftest ok", ctranslate2.__version__, sherpa_onnx.__file__)
 
 
+def _setup_log():
+    """打包後的 App 沒有終端機：把 stdout／stderr 與當機資訊寫到 app.log，方便除錯"""
+    if not getattr(sys, "frozen", False):
+        return
+    try:
+        import faulthandler
+        from .paths import DATA_DIR
+        f = open(DATA_DIR / "app.log", "a", buffering=1, encoding="utf-8")
+        sys.stdout = sys.stderr = f
+        faulthandler.enable(f)
+        print(f"--- start v{VERSION} ---")
+    except Exception:
+        pass
+
+
 def main():
+    _setup_log()
     if "--selftest" in sys.argv:
         selftest()
         return

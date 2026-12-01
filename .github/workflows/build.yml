@@ -51,8 +51,7 @@ jobs:
           python -m PyInstaller --noconfirm --windowed --name LiveSubtitle --icon assets/icon.icns \
             --osx-bundle-identifier com.livesubtitle.mac \
             --add-data "assets:assets" --collect-all sherpa_onnx --collect-all ctranslate2 \
-            --collect-binaries sentencepiece --collect-data sounddevice --hidden-import pynput.keyboard._darwin \
-            --hidden-import pynput.mouse._darwin run.py
+            --collect-binaries sentencepiece --collect-data sounddevice run.py
       - name: Info.plist（麥克風權限說明、選單列 App）
         run: |
           P=dist/LiveSubtitle.app/Contents/Info.plist
@@ -68,6 +67,15 @@ jobs:
           grep -q '^ok' dist/LiveSubtitle.app/Contents/MacOS/selftest.log
           rm dist/LiveSubtitle.app/Contents/MacOS/selftest.log
           codesign --force --deep --sign - dist/LiveSubtitle.app
+      - name: 啟動測試（GUI 開起來 12 秒內不能崩潰）
+        timeout-minutes: 3
+        run: |
+          dist/LiveSubtitle.app/Contents/MacOS/LiveSubtitle &
+          PID=$!
+          sleep 12
+          cat "$HOME/Library/Application Support/LiveSubtitleMac/app.log" || true
+          kill -0 $PID || { echo "App 啟動後崩潰"; exit 1; }
+          kill $PID
       - name: Zip
         run: |
           cp README.md dist/說明.txt
